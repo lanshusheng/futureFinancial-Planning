@@ -1,0 +1,1664 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>财务规划表格 · Stay In</title>
+    <!-- External Libraries for Export -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html, body {
+            height: 100%;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 20%, #667eea 60%, #764ba2 80%, #f5f7fa 100%);
+            background-attachment: fixed;
+            color: #2c3e50;
+            line-height: 1.6;
+            padding: 12px;
+            min-height: 100vh;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .container {
+            max-width: 1800px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 220px 1fr;
+            gap: 16px;
+            flex: 1;
+            width: 100%;
+            height: 100%;
+            min-height: 0;
+        }
+
+        /* Left Sidebar */
+        .sidebar {
+            background: white;
+            border-radius: 16px;
+            padding: 16px;
+            box-shadow: 0 8px 24px rgba(255, 107, 107, 0.2);
+            border: 2px solid rgba(255, 107, 107, 0.3);
+            position: relative;
+            overflow-y: auto;
+            overflow-x: hidden;
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            min-height: 0;
+        }
+
+        .sidebar::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .sidebar::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 3px;
+        }
+
+        .sidebar::-webkit-scrollbar-thumb {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%);
+            border-radius: 3px;
+        }
+
+        .sidebar::-webkit-scrollbar-thumb:hover {
+            background: linear-gradient(135deg, #ee5a6f 0%, #ff6b6b 100%);
+        }
+
+        .sidebar::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 5px;
+            background: linear-gradient(90deg, #ff6b6b 0%, #ee5a6f 50%, #667eea 100%);
+            border-radius: 16px 16px 0 0;
+        }
+
+        .sidebar::after {
+            content: '💰';
+            position: absolute;
+            top: 10px;
+            right: 16px;
+            font-size: 20px;
+            opacity: 0.3;
+        }
+
+        .sidebar-section {
+            margin-bottom: 24px;
+        }
+
+        .sidebar-section:last-child {
+            margin-bottom: 0;
+        }
+
+        .sidebar-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sidebar-footer {
+            margin-top: auto;
+            padding-top: 16px;
+            padding-bottom: 8px;
+            border-top: 2px solid #f0f0f0;
+            flex-shrink: 0;
+        }
+
+        .info-card {
+            background: linear-gradient(135deg, #fff5f5 0%, #ffe8e8 100%);
+            border-radius: 10px;
+            padding: 12px;
+            margin-bottom: 12px;
+            border-left: 3px solid #ff6b6b;
+            box-shadow: 0 2px 4px rgba(255, 107, 107, 0.1);
+        }
+
+        .info-card-title {
+            font-size: 11px;
+            font-weight: 600;
+            color: #ff6b6b;
+            margin-bottom: 6px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .info-card-content {
+            font-size: 10px;
+            color: #666;
+            line-height: 1.5;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        .stat-item {
+            background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%);
+            border-radius: 8px;
+            padding: 8px;
+            text-align: center;
+            border: 1px solid #e0e0e0;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+        }
+
+        .stat-value {
+            font-size: 14px;
+            font-weight: 700;
+            color: #ff6b6b;
+            margin-bottom: 2px;
+        }
+
+        .stat-label {
+            font-size: 9px;
+            color: #999;
+        }
+
+        .section-title {
+            font-size: 13px;
+            font-weight: 700;
+            color: #2c3e50;
+            margin-bottom: 12px;
+            padding-bottom: 6px;
+            border-bottom: 2px solid #e0e0e0;
+            position: relative;
+        }
+
+        .section-title::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            width: 40px;
+            height: 2px;
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%);
+            border-radius: 2px;
+        }
+
+        .section-title::before {
+            content: '▸';
+            color: #ff6b6b;
+            margin-right: 6px;
+            font-size: 12px;
+        }
+
+        .form-group {
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .form-label {
+            font-size: 10px;
+            color: #7f8c8d;
+            font-weight: 500;
+            white-space: nowrap;
+            min-width: 80px;
+            flex-shrink: 0;
+        }
+
+        .form-input {
+            flex: 1;
+            padding: 5px 8px;
+            border: 1.5px solid #e0e0e0;
+            border-radius: 6px;
+            font-size: 12px;
+            transition: all 0.2s;
+            background: #fafbfc;
+            min-width: 0;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: #ff6b6b;
+            box-shadow: 0 0 0 3px rgba(255, 107, 107, 0.2);
+            background: white;
+            transform: translateY(-1px);
+        }
+
+        .form-value {
+            font-size: 16px;
+            font-weight: 600;
+            color: #2c3e50;
+            padding: 10px 12px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+
+        .calculate-btn {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 50%, #667eea 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 16px;
+            box-shadow: 0 4px 12px rgba(255, 107, 107, 0.4);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .calculate-btn::before {
+            content: '🔄';
+            margin-right: 6px;
+        }
+
+        .calculate-btn::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+
+        .calculate-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(255, 107, 107, 0.6);
+        }
+
+        .calculate-btn:hover::after {
+            width: 300px;
+            height: 300px;
+        }
+
+        .calculate-btn:active {
+            transform: translateY(0);
+        }
+
+        /* Main Content */
+        .main-content {
+            background: white;
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 8px 24px rgba(255, 107, 107, 0.2);
+            border: 2px solid rgba(255, 107, 107, 0.3);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: relative;
+            min-height: 0;
+        }
+
+        .main-content::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 5px;
+            background: linear-gradient(90deg, #ff6b6b 0%, #ee5a6f 50%, #667eea 100%);
+            border-radius: 16px 16px 0 0;
+        }
+
+        .main-content::after {
+            content: '🎉';
+            position: absolute;
+            top: 10px;
+            right: 20px;
+            font-size: 24px;
+            opacity: 0.3;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .table-container {
+            overflow-x: auto;
+            overflow-y: auto;
+            flex: 1;
+            min-height: 0;
+            margin-bottom: 16px;
+            border-radius: 12px;
+            border: 1px solid #e0e0e0;
+            position: relative;
+            width: 100%;
+            box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.04);
+            background: #fafbfc;
+        }
+
+        .table-container::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        .table-container::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 4px;
+        }
+
+        .table-container::-webkit-scrollbar-thumb {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%);
+            border-radius: 4px;
+        }
+
+        .table-container::-webkit-scrollbar-thumb:hover {
+            background: linear-gradient(135deg, #ee5a6f 0%, #ff6b6b 100%);
+        }
+
+        .financial-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+            min-width: 0;
+            table-layout: auto;
+        }
+
+        .financial-table th {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 50%, #667eea 100%);
+            color: white;
+            padding: 10px 6px;
+            text-align: center;
+            font-weight: 600;
+            white-space: nowrap;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            font-size: 12px;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            box-shadow: 0 2px 4px rgba(255, 107, 107, 0.2);
+        }
+
+        .financial-table th:first-child {
+            border-radius: 8px 0 0 0;
+        }
+
+        .financial-table th:last-child {
+            border-radius: 0 8px 0 0;
+        }
+
+        .financial-table th:nth-child(1) { width: 6%; min-width: 50px; }
+        .financial-table th:nth-child(2) { width: 12%; min-width: 110px; }
+        .financial-table th:nth-child(3) { width: 10%; min-width: 90px; }
+        .financial-table th:nth-child(4) { width: 9%; min-width: 70px; }
+        .financial-table th:nth-child(5) { width: 9%; min-width: 70px; }
+        .financial-table th:nth-child(6) { width: 9%; min-width: 110px; }
+        .financial-table th:nth-child(7) { width: 9%; min-width: 110px; }
+        .financial-table th:nth-child(8) { width: 12%; min-width: 110px; }
+        .financial-table th:nth-child(9) { width: 12%; min-width: 110px; }
+
+        .financial-table td {
+            padding: 6px 5px;
+            text-align: right;
+            border: 1px solid #f0f0f0;
+            white-space: nowrap;
+            font-size: 12px;
+            line-height: 1.4;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .financial-table th.hidden,
+        .financial-table td.hidden {
+            display: none;
+        }
+
+        .combined-cell {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            justify-content: center;
+            gap: 1px;
+            padding: 3px 4px;
+            text-align: right;
+        }
+
+        .combined-cell .label {
+            font-size: 8px;
+            color: #999;
+            font-weight: normal;
+            line-height: 1.2;
+        }
+
+        .combined-cell .value {
+            font-weight: 600;
+            color: #2c3e50;
+            font-size: 9px;
+            line-height: 1.2;
+        }
+
+        .financial-table tbody tr {
+            transition: all 0.2s;
+        }
+
+        .financial-table tbody tr:hover {
+            background: #f8f9fa;
+            transform: scale(1.001);
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+        }
+
+        .financial-table tbody tr.highlight-blue {
+            background: linear-gradient(90deg, #ffe0e0 0%, #fff0f0 100%);
+        }
+
+        .financial-table tbody tr.highlight-yellow {
+            background: linear-gradient(90deg, #fff5e6 0%, #fffaf0 100%);
+        }
+
+        .financial-table tbody tr.highlight-orange {
+            background: linear-gradient(90deg, #ffe8e0 0%, #fff5f0 100%);
+        }
+
+        .year-cell {
+            text-align: center;
+            font-weight: 600;
+            color: #2c3e50;
+            background: #fafbfc !important;
+            font-size: 12px;
+        }
+
+        .growth-rate {
+            color: #1976d2;
+            font-weight: 600;
+            font-size: 11px;
+        }
+
+        .growth-rate.negative {
+            color: #d32f2f;
+        }
+
+        .number-cell {
+            font-family: 'SF Mono', 'Monaco', 'Courier New', monospace;
+            font-size: 11px;
+            color: #2c3e50;
+        }
+
+        .rate-cell {
+            font-size: 11px;
+            color: #555;
+        }
+
+        .dynamic-positive {
+            color: #ff6b6b;
+            font-weight: 700;
+        }
+
+        .dynamic-negative {
+            color: #28a745;
+            font-weight: 700;
+        }
+
+        /* Column Selector */
+        .column-selector {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 16px;
+            padding: 12px 16px;
+            background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%);
+            border-radius: 10px;
+            flex-wrap: wrap;
+            border: 1px solid #e0e0e0;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+
+        .column-selector-label {
+            font-size: 12px;
+            font-weight: 600;
+            color: #ff6b6b;
+            white-space: nowrap;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .column-selector-label::before {
+            content: '🎯';
+            font-size: 14px;
+        }
+
+        .column-checkbox-group {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .column-checkbox {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .column-checkbox input[type="checkbox"] {
+            width: 16px;
+            height: 16px;
+            cursor: pointer;
+            accent-color: #667eea;
+        }
+
+        .column-checkbox label {
+            font-size: 11px;
+            color: #555;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .table-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid #f0f0f0;
+            position: relative;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .table-header-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex: 1;
+        }
+
+        .export-buttons {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .export-btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            white-space: nowrap;
+        }
+
+        .export-btn-pdf {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%);
+            color: white;
+            box-shadow: 0 2px 8px rgba(255, 107, 107, 0.3);
+        }
+
+        .export-btn-pdf:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(255, 107, 107, 0.4);
+        }
+
+        .export-btn-excel {
+            background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+            color: white;
+            box-shadow: 0 2px 8px rgba(40, 167, 69, 0.3);
+        }
+
+        .export-btn-excel:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(40, 167, 69, 0.4);
+        }
+
+        .table-header::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            width: 60px;
+            height: 2px;
+            background: linear-gradient(90deg, #ff6b6b 0%, #ee5a6f 100%);
+        }
+
+        .table-title {
+            font-size: 20px;
+            font-weight: 700;
+            color: #2c3e50;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .table-title::before {
+            content: '🎊';
+            font-size: 24px;
+        }
+
+        .table-info {
+            font-size: 12px;
+            color: #7f8c8d;
+            background: #f8f9fa;
+            padding: 6px 12px;
+            border-radius: 12px;
+            font-weight: 500;
+        }
+
+        /* Explanations Section */
+        .explanations {
+            margin-top: auto;
+            padding-top: 16px;
+            flex-shrink: 0;
+        }
+
+        .explanations-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 18px;
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 50%, #667eea 100%);
+            color: white;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-bottom: 0;
+            box-shadow: 0 4px 12px rgba(255, 107, 107, 0.3);
+        }
+
+        .explanations-header:hover {
+            box-shadow: 0 6px 16px rgba(255, 107, 107, 0.5);
+            transform: translateY(-2px);
+        }
+
+        .explanations-title {
+            font-size: 15px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .explanations-toggle {
+            font-size: 18px;
+            transition: transform 0.3s;
+        }
+
+        .explanations-toggle.expanded {
+            transform: rotate(180deg);
+        }
+
+        .explanations-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease-out;
+            background: #f8f9fa;
+            border-radius: 0 0 8px 8px;
+        }
+
+        .explanations-content.expanded {
+            max-height: calc(100vh - 500px);
+            padding: 20px;
+            border-top: 2px solid #e0e0e0;
+            overflow-y: auto;
+            overflow-x: hidden;
+        }
+
+        .explanations-content.expanded::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .explanations-content.expanded::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 4px;
+        }
+
+        .explanations-content.expanded::-webkit-scrollbar-thumb {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%);
+            border-radius: 4px;
+        }
+
+        .explanations-content.expanded::-webkit-scrollbar-thumb:hover {
+            background: linear-gradient(135deg, #ee5a6f 0%, #ff6b6b 100%);
+        }
+
+        .explanation-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .explanation-block {
+            padding: 16px;
+            background: white;
+            border-radius: 8px;
+            border: 1px solid #e0e0e0;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+            transition: all 0.2s;
+        }
+
+        .explanation-block:hover {
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            transform: translateY(-2px);
+        }
+
+        .explanation-title {
+            font-size: 13px;
+            font-weight: 700;
+            color: #ff6b6b;
+            margin-bottom: 8px;
+            padding-bottom: 6px;
+            border-bottom: 2px solid #f0f0f0;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .explanation-title::before {
+            content: '●';
+            font-size: 8px;
+            color: #ff6b6b;
+        }
+
+        .explanation-text {
+            font-size: 12px;
+            color: #555;
+            line-height: 1.6;
+            margin-bottom: 0;
+        }
+
+        .formula-section {
+            margin-top: 24px;
+            padding-top: 20px;
+            border-top: 2px solid #e0e0e0;
+        }
+
+        .formula-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: #2c3e50;
+            margin-bottom: 16px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid #ff6b6b;
+            display: inline-block;
+        }
+
+        .formula-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 12px;
+        }
+
+        .formula-item {
+            padding: 12px;
+            background: white;
+            border-radius: 6px;
+            border: 1px solid #e0e0e0;
+            transition: all 0.2s;
+        }
+
+        .formula-item:hover {
+            border-color: #667eea;
+            box-shadow: 0 2px 6px rgba(102, 126, 234, 0.15);
+        }
+
+        .formula-label {
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 6px;
+            font-size: 12px;
+        }
+
+        .formula-code {
+            font-family: 'SF Mono', 'Monaco', 'Courier New', monospace;
+            background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%);
+            padding: 8px;
+            border-radius: 4px;
+            margin-top: 6px;
+            font-size: 11px;
+            color: #d32f2f;
+            border-left: 3px solid #d32f2f;
+        }
+
+        .formula-text {
+            font-size: 11px;
+            color: #555;
+            margin-top: 6px;
+            line-height: 1.6;
+        }
+
+        /* Responsive */
+        @media (max-width: 1400px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+
+            .sidebar {
+                position: static;
+            }
+        }
+
+        @media (max-width: 1200px) {
+            .financial-table {
+                font-size: 8px;
+            }
+
+            .financial-table th {
+                font-size: 8px;
+                padding: 3px 2px;
+            }
+
+            .financial-table td {
+                font-size: 8px;
+                padding: 2px 2px;
+            }
+
+            .number-cell {
+                font-size: 7px;
+            }
+
+            .rate-cell {
+                font-size: 7px;
+            }
+
+            .growth-rate {
+                font-size: 7px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .financial-table {
+                font-size: 7px;
+            }
+
+            .financial-table th {
+                font-size: 7px;
+                padding: 2px 1px;
+            }
+
+            .financial-table td {
+                font-size: 7px;
+                padding: 2px 1px;
+            }
+
+            .number-cell {
+                font-size: 6px;
+            }
+
+            .rate-cell {
+                font-size: 6px;
+            }
+
+            .growth-rate {
+                font-size: 6px;
+            }
+
+            .table-container {
+                max-height: 60vh;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Left Sidebar -->
+        <div class="sidebar">
+            <div class="sidebar-content">
+                <div class="sidebar-section">
+                    <h3 class="section-title">资产情况</h3>
+                    <div class="form-group">
+                        <label class="form-label">起始年份</label>
+                        <input type="number" class="form-input" id="startYear" value="" step="1" min="2000" max="2100" onchange="updateCalculations()">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">当前最新资产</label>
+                        <input type="number" class="form-input" id="currentAsset" value="1200000" step="1000" onchange="updateCalculations()">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">今年年初资产</label>
+                        <input type="number" class="form-input" id="beginningAsset" value="1000000" step="1000" onchange="updateCalculations()">
+                    </div>
+                </div>
+
+                <div class="sidebar-section">
+                    <h3 class="section-title">投资预期</h3>
+                    <div class="form-group">
+                        <label class="form-label">年化收益率</label>
+                        <input type="number" class="form-input" id="annualReturn" value="5.0" step="0.1" min="0" max="20" onchange="updateCalculations()">
+                        <span style="font-size: 12px; color: #999; white-space: nowrap; flex-shrink: 0;">%</span>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">通货膨胀率</label>
+                        <input type="number" class="form-input" id="inflationRate" value="4.0" step="0.1" min="0" max="10" onchange="updateCalculations()">
+                        <span style="font-size: 12px; color: #999; white-space: nowrap; flex-shrink: 0;">%</span>
+                    </div>
+                </div>
+
+                <div class="sidebar-section">
+                    <h3 class="section-title">护栏参数</h3>
+                    <div class="form-group">
+                        <label class="form-label">基准</label>
+                        <input type="number" class="form-input" id="benchmark" value="4.0" step="0.1" onchange="updateCalculations()">
+                        <span style="font-size: 12px; color: #999; white-space: nowrap; flex-shrink: 0;">%</span>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">提款率低于基准</label>
+                        <input type="number" class="form-input" id="belowBenchmark" value="-20" step="1" onchange="updateCalculations()">
+                        <span style="font-size: 12px; color: #999; white-space: nowrap; flex-shrink: 0;">%</span>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">增加提款金额</label>
+                        <input type="number" class="form-input" id="increaseAmount" value="10" step="1" onchange="updateCalculations()">
+                        <span style="font-size: 12px; color: #999; white-space: nowrap; flex-shrink: 0;">%</span>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">提款率高于基准</label>
+                        <input type="number" class="form-input" id="aboveBenchmark" value="20" step="1" onchange="updateCalculations()">
+                        <span style="font-size: 12px; color: #999; white-space: nowrap; flex-shrink: 0;">%</span>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">减少提款金额</label>
+                        <input type="number" class="form-input" id="decreaseAmount" value="-10" step="1" onchange="updateCalculations()">
+                        <span style="font-size: 12px; color: #999; white-space: nowrap; flex-shrink: 0;">%</span>
+                    </div>
+                </div>
+
+                <button class="calculate-btn" onclick="updateCalculations()">重新计算</button>
+            </div>
+
+            <div class="sidebar-footer">
+                <div class="stats-grid" id="statsGrid">
+                    <div class="stat-item">
+                        <div class="stat-value" id="statYears">31</div>
+                        <div class="stat-label">预测年数</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="statStartYear">2026</div>
+                        <div class="stat-label">起始年份</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <div class="table-header">
+                <div class="table-header-left">
+                    <h2 class="table-title">财务规划预测表</h2>
+                    <span class="table-info" id="tableInfo">滚动查看完整数据</span>
+                </div>
+                <div class="export-buttons">
+                    <button class="export-btn export-btn-pdf" onclick="exportToPDF()" title="导出为PDF">
+                        📄 PDF
+                    </button>
+                    <button class="export-btn export-btn-excel" onclick="exportToExcel()" title="导出为Excel">
+                        📊 Excel
+                    </button>
+                </div>
+            </div>
+            <div class="column-selector">
+                <span class="column-selector-label">显示列：</span>
+                <div class="column-checkbox-group">
+                    <div class="column-checkbox">
+                        <input type="checkbox" id="col-year" checked onchange="toggleColumn(0, this.checked)">
+                        <label for="col-year">年份</label>
+                    </div>
+                    <div class="column-checkbox">
+                        <input type="checkbox" id="col-beginning" checked onchange="toggleColumn(1, this.checked)">
+                        <label for="col-beginning">年初资产</label>
+                    </div>
+                    <div class="column-checkbox">
+                        <input type="checkbox" id="col-growth" checked onchange="toggleColumn(2, this.checked)">
+                        <label for="col-growth">上年资产增长率</label>
+                    </div>
+                    <div class="column-checkbox">
+                        <input type="checkbox" id="col-inflation" checked onchange="toggleColumn(3, this.checked)">
+                        <label for="col-inflation">通货膨胀率</label>
+                    </div>
+                    <div class="column-checkbox">
+                        <input type="checkbox" id="col-base-rate" checked onchange="toggleColumn(4, this.checked)">
+                        <label for="col-base-rate">基础提款率</label>
+                    </div>
+                    <div class="column-checkbox">
+                        <input type="checkbox" id="col-base-amount" checked onchange="toggleColumn(5, this.checked)">
+                        <label for="col-base-amount">基础提款金额</label>
+                    </div>
+                    <div class="column-checkbox">
+                        <input type="checkbox" id="col-dynamic" checked onchange="toggleColumn(6, this.checked)">
+                        <label for="col-dynamic">动态提款金额</label>
+                    </div>
+                    <div class="column-checkbox">
+                        <input type="checkbox" id="col-final" checked onchange="toggleColumn(7, this.checked)">
+                        <label for="col-final">最终提款金额</label>
+                    </div>
+                    <div class="column-checkbox">
+                        <input type="checkbox" id="col-investable" checked onchange="toggleColumn(8, this.checked)">
+                        <label for="col-investable">提款后可投资资产</label>
+                    </div>
+                </div>
+            </div>
+            <div class="table-container">
+                <table class="financial-table" id="financialTable">
+                    <thead>
+                        <tr>
+                            <th>年份</th>
+                            <th>年初资产(元)</th>
+                            <th>上年资产增长率</th>
+                            <th>通货膨胀率</th>
+                            <th>基础提款率</th>
+                            <th>基础提款金额(元)</th>
+                            <th>动态提款金额(元)</th>
+                            <th>最终提款金额(元)</th>
+                            <th>提款后可投资资产(元)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody">
+                        <!-- Table rows will be generated by JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Explanations Section -->
+            <div class="explanations">
+                <div class="explanations-header" onclick="toggleExplanations()">
+                    <div class="explanations-title">
+                        <span>📖</span>
+                        <span>说明与公式</span>
+                    </div>
+                    <span class="explanations-toggle" id="explanationsToggle">▼</span>
+                </div>
+                <div class="explanations-content" id="explanationsContent">
+                    <div class="explanation-grid">
+                        <div class="explanation-block">
+                            <div class="explanation-title">说明</div>
+                            <div class="explanation-text">
+                                "年初资产"是起点, 下一年的"年初资产"是你今年填入的"最新资产"。后续的增长率是根据你填入的年化预期收益率随机生成的。
+                            </div>
+                            <div class="explanation-text" style="margin-top: 8px;">
+                                2028年开始, 上年资产增长率, 都是根据你一开始填入的年化预期收益率, 随机生成的。
+                            </div>
+                        </div>
+
+                        <div class="explanation-block">
+                            <div class="explanation-title">基础提款率</div>
+                            <div class="explanation-text">基础提款金额 ÷ 今年年初资产</div>
+                        </div>
+
+                        <div class="explanation-block">
+                            <div class="explanation-title">基础提款金额</div>
+                            <div class="explanation-text">上一年的最终提款额加上一年通货膨胀得出的数字。</div>
+                        </div>
+
+                        <div class="explanation-block">
+                            <div class="explanation-title">护栏参数</div>
+                            <div class="explanation-text">
+                                以4%为基准, 提款率低于基准20%, 则增加10%提款金额。提款率高于基准20%, 则减少10%提款金额。
+                            </div>
+                        </div>
+
+                        <div class="explanation-block">
+                            <div class="explanation-title">最终提款</div>
+                            <div class="explanation-text">基础提款 + 动态提款</div>
+                        </div>
+
+                        <div class="explanation-block">
+                            <div class="explanation-title">剩余资产</div>
+                            <div class="explanation-text">
+                                不是年终剩余多少, 而是年初把一年的消费款提走后还有多少用来投资。(即"提款后可投资资产")
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="formula-section">
+                        <div class="formula-title">公式 (Excel)</div>
+                        <div class="formula-grid">
+                            <div class="formula-item">
+                                <div class="formula-label">2029年年初资产(元)</div>
+                                <div class="formula-code">=L4*(1+F5)</div>
+                            </div>
+                            <div class="formula-item">
+                                <div class="formula-label">通货膨胀率</div>
+                                <div class="formula-code">=$B$7</div>
+                            </div>
+                            <div class="formula-item">
+                                <div class="formula-label">基础提款率</div>
+                                <div class="formula-code">=I5/E5</div>
+                            </div>
+                            <div class="formula-item">
+                                <div class="formula-label">基础提款金额(元)</div>
+                                <div class="formula-code">=K4*(1+G4)</div>
+                            </div>
+                            <div class="formula-item">
+                                <div class="formula-label">动态提款金额(元)</div>
+                                <div class="formula-code">=IF((H5/$B$9-1)<$B$10,I5*$B$11,IF((H5/$B$9-1)>$B$12,I5*$B$13,0))</div>
+                            </div>
+                            <div class="formula-item">
+                                <div class="formula-label">最终提款金额(元)</div>
+                                <div class="formula-code">=I5+J5</div>
+                            </div>
+                            <div class="formula-item">
+                                <div class="formula-label">提款后可投资资产(元)</div>
+                                <div class="formula-code">=E5-K5</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="formula-section">
+                        <div class="formula-title">公式 (文字)</div>
+                        <div class="formula-grid">
+                            <div class="formula-item">
+                                <div class="formula-label">2029年年初资产(元)</div>
+                                <div class="formula-text">2028年提款后可投资资产(元) × (1 + 2029年上年资产增长率)</div>
+                            </div>
+                            <div class="formula-item">
+                                <div class="formula-label">上年资产增长率</div>
+                                <div class="formula-text">2028年后随机生成, 基于年化预期收益率</div>
+                            </div>
+                            <div class="formula-item">
+                                <div class="formula-label">2029年基础提款率</div>
+                                <div class="formula-text">2029年基础提款金额(元) ÷ 2029年年初资产(元)</div>
+                            </div>
+                            <div class="formula-item">
+                                <div class="formula-label">2029年基础提款金额(元)</div>
+                                <div class="formula-text">2028年最终提款金额(元) × (1 + 2028年通货膨胀率)</div>
+                            </div>
+                            <div class="formula-item">
+                                <div class="formula-label">动态提款金额(元)</div>
+                                <div class="formula-text">
+                                    以4%为基准, 提款率低于基准20%, 则增加10%提款金额 = 基础提款金额(元) × 10%<br>
+                                    提款率高于基准20%, 则减少10%提款金额 = 基础提款金额(元) × (-10%)
+                                </div>
+                            </div>
+                            <div class="formula-item">
+                                <div class="formula-label">2029年最终提款金额(元)</div>
+                                <div class="formula-text">2029年基础提款金额(元) + 2029年动态提款金额(元)</div>
+                            </div>
+                            <div class="formula-item">
+                                <div class="formula-label">2029年提款后可投资资产(元)</div>
+                                <div class="formula-text">2029年年初资产(元) - 2029年最终提款金额(元)</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global state
+        const currentYear = new Date().getFullYear();
+        let state = {
+            startYear: currentYear,
+            currentAsset: 1200000,
+            beginningAsset: 1000000,
+            annualReturn: 5.0,
+            inflationRate: 4.0,
+            benchmark: 4.0,
+            belowBenchmark: -20,
+            increaseAmount: 10,
+            aboveBenchmark: 20,
+            decreaseAmount: -10
+        };
+
+        // Generate random growth rates based on annual return
+        function generateRandomGrowthRate(annualReturn) {
+            // Generate growth rate with some volatility around the annual return
+            // Using normal distribution approximation
+            const volatility = annualReturn * 0.5; // 50% volatility
+            const random = (Math.random() + Math.random() + Math.random() + Math.random() - 2) / 2; // Approximate normal distribution
+            return annualReturn + random * volatility;
+        }
+
+        // Column visibility state
+        const columnVisibility = {
+            0: true,  // 年份
+            1: true,  // 年初资产
+            2: true,  // 上年资产增长率
+            3: false, // 通货膨胀率 (默认隐藏)
+            4: true,  // 基础提款率
+            5: true,  // 基础提款金额
+            6: true,  // 动态提款金额
+            7: true,  // 最终提款金额
+            8: true   // 提款后可投资资产
+        };
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            // Set default start year to current year
+            const startYearInput = document.getElementById('startYear');
+            if (startYearInput && !startYearInput.value) {
+                startYearInput.value = currentYear;
+                state.startYear = currentYear;
+            }
+            // Set default column visibility
+            document.getElementById('col-inflation').checked = false;
+            applyColumnVisibility();
+            updateCalculations();
+        });
+
+        function toggleColumn(columnIndex, visible) {
+            columnVisibility[columnIndex] = visible;
+            applyColumnVisibility();
+        }
+
+        function applyColumnVisibility() {
+            const table = document.getElementById('financialTable');
+            const headers = table.querySelectorAll('thead th');
+            const rows = table.querySelectorAll('tbody tr');
+            
+            headers.forEach((header, index) => {
+                if (columnVisibility[index] !== undefined) {
+                    if (columnVisibility[index]) {
+                        header.classList.remove('hidden');
+                    } else {
+                        header.classList.add('hidden');
+                    }
+                }
+            });
+            
+            rows.forEach(row => {
+                const cells = row.querySelectorAll('td');
+                cells.forEach((cell, index) => {
+                    if (columnVisibility[index] !== undefined) {
+                        if (columnVisibility[index]) {
+                            cell.classList.remove('hidden');
+                        } else {
+                            cell.classList.add('hidden');
+                        }
+                    }
+                });
+            });
+        }
+
+        function updateCalculations() {
+            // Update state from inputs
+            const startYearInput = document.getElementById('startYear');
+            state.startYear = parseInt(startYearInput.value) || currentYear;
+            state.currentAsset = parseFloat(document.getElementById('currentAsset').value) || 0;
+            state.beginningAsset = parseFloat(document.getElementById('beginningAsset').value) || 0;
+            state.annualReturn = parseFloat(document.getElementById('annualReturn').value) || 0;
+            state.inflationRate = parseFloat(document.getElementById('inflationRate').value) || 0;
+            state.benchmark = parseFloat(document.getElementById('benchmark').value) || 0;
+            state.belowBenchmark = parseFloat(document.getElementById('belowBenchmark').value) || 0;
+            state.increaseAmount = parseFloat(document.getElementById('increaseAmount').value) || 0;
+            state.aboveBenchmark = parseFloat(document.getElementById('aboveBenchmark').value) || 0;
+            state.decreaseAmount = parseFloat(document.getElementById('decreaseAmount').value) || 0;
+
+            // Generate table
+            generateTable();
+        }
+
+        function generateTable() {
+            const tableBody = document.getElementById('tableBody');
+            const tableInfo = document.getElementById('tableInfo');
+            const startYear = state.startYear;
+            const endYear = currentYear + 29;
+            const years = endYear - startYear + 1;
+            
+            // Update table info
+            tableInfo.textContent = `${startYear}-${endYear} (共${years}年)`;
+            
+            // Update stats in sidebar
+            const statYears = document.getElementById('statYears');
+            const statStartYear = document.getElementById('statStartYear');
+            if (statYears) statYears.textContent = years;
+            if (statStartYear) statStartYear.textContent = startYear;
+
+            let data = [];
+            let previousFinalWithdrawal = 0;
+            let previousInvestableAsset = state.beginningAsset;
+            let previousGrowthRate = 0;
+
+            for (let i = 0; i < years; i++) {
+                const year = startYear + i;
+                let beginningAsset, growthRate, inflationRate, baseWithdrawalRate, baseWithdrawalAmount, 
+                    dynamicWithdrawalAmount, finalWithdrawalAmount, investableAsset;
+
+                if (i === 0) {
+                    // First year (2026)
+                    beginningAsset = state.beginningAsset;
+                    growthRate = null;
+                    inflationRate = state.inflationRate / 100;
+                    baseWithdrawalRate = state.benchmark / 100;
+                    baseWithdrawalAmount = beginningAsset * baseWithdrawalRate;
+                    dynamicWithdrawalAmount = 0;
+                    finalWithdrawalAmount = baseWithdrawalAmount;
+                    investableAsset = Math.max(0, beginningAsset - finalWithdrawalAmount);
+                    previousFinalWithdrawal = finalWithdrawalAmount;
+                    previousInvestableAsset = investableAsset;
+                } else if (i === 1) {
+                    // Second year (2027) - uses currentAsset
+                    beginningAsset = state.currentAsset;
+                    growthRate = previousInvestableAsset > 0 
+                        ? ((beginningAsset - previousInvestableAsset) / previousInvestableAsset) * 100 
+                        : 0;
+                    inflationRate = state.inflationRate / 100;
+                    baseWithdrawalAmount = previousFinalWithdrawal * (1 + inflationRate);
+                    baseWithdrawalRate = beginningAsset > 0 
+                        ? baseWithdrawalAmount / beginningAsset 
+                        : 0;
+                    dynamicWithdrawalAmount = calculateDynamicWithdrawal(baseWithdrawalRate, baseWithdrawalAmount);
+                    finalWithdrawalAmount = baseWithdrawalAmount + dynamicWithdrawalAmount;
+                    investableAsset = Math.max(0, beginningAsset - finalWithdrawalAmount);
+                    previousFinalWithdrawal = finalWithdrawalAmount;
+                    previousInvestableAsset = investableAsset;
+                    previousGrowthRate = growthRate;
+                } else {
+                    // Years after 2027 - generate random growth rates based on annual return
+                    growthRate = generateRandomGrowthRate(state.annualReturn);
+                    beginningAsset = previousInvestableAsset > 0 
+                        ? previousInvestableAsset * (1 + growthRate / 100) 
+                        : 0;
+                    inflationRate = state.inflationRate / 100;
+                    baseWithdrawalAmount = previousFinalWithdrawal * (1 + inflationRate);
+                    baseWithdrawalRate = beginningAsset > 0 
+                        ? baseWithdrawalAmount / beginningAsset 
+                        : 0;
+                    dynamicWithdrawalAmount = calculateDynamicWithdrawal(baseWithdrawalRate, baseWithdrawalAmount);
+                    finalWithdrawalAmount = baseWithdrawalAmount + dynamicWithdrawalAmount;
+                    investableAsset = Math.max(0, beginningAsset - finalWithdrawalAmount);
+                    previousFinalWithdrawal = finalWithdrawalAmount;
+                    previousInvestableAsset = investableAsset;
+                }
+
+                data.push({
+                    year,
+                    beginningAsset,
+                    growthRate,
+                    inflationRate,
+                    baseWithdrawalRate,
+                    baseWithdrawalAmount,
+                    dynamicWithdrawalAmount,
+                    finalWithdrawalAmount,
+                    investableAsset
+                });
+            }
+
+            // Render table
+            tableBody.innerHTML = data.map((row, index) => {
+                let rowClass = '';
+                if (index === 0) rowClass = 'highlight-blue';
+                else if (index === 1) rowClass = 'highlight-yellow';
+                else if (index === 3) rowClass = 'highlight-orange';
+
+                const growthRateDisplay = row.growthRate !== null 
+                    ? `<span class="growth-rate ${row.growthRate < 0 ? 'negative' : ''}">${row.growthRate.toFixed(2)}%</span>`
+                    : '-';
+
+                const dynamicClass = row.dynamicWithdrawalAmount > 0 
+                    ? 'dynamic-positive' 
+                    : row.dynamicWithdrawalAmount < 0 
+                        ? 'dynamic-negative' 
+                        : '';
+                
+                const dynamicDisplay = row.dynamicWithdrawalAmount !== 0
+                    ? (row.dynamicWithdrawalAmount > 0 
+                        ? `<span class="${dynamicClass}">+${formatNumber(row.dynamicWithdrawalAmount)}</span>` 
+                        : `<span class="${dynamicClass}">${formatNumber(row.dynamicWithdrawalAmount)}</span>`)
+                    : '-';
+
+                // Ensure investableAsset is calculated correctly
+                const investableAssetValue = (row.investableAsset !== undefined && row.investableAsset !== null) 
+                    ? row.investableAsset 
+                    : (row.beginningAsset - row.finalWithdrawalAmount);
+                
+                // Debug: log if investableAsset is missing
+                if (row.investableAsset === undefined || row.investableAsset === null) {
+                    console.warn(`Year ${row.year}: investableAsset is missing, calculated as: ${investableAssetValue}`);
+                }
+                
+                return `
+                    <tr class="${rowClass}">
+                        <td class="year-cell">${row.year}</td>
+                        <td class="number-cell">${formatNumber(row.beginningAsset)}</td>
+                        <td>${growthRateDisplay}</td>
+                        <td class="rate-cell">${(row.inflationRate * 100).toFixed(2)}%</td>
+                        <td class="rate-cell">${(row.baseWithdrawalRate * 100).toFixed(2)}%</td>
+                        <td class="number-cell">${formatNumber(row.baseWithdrawalAmount)}</td>
+                        <td class="number-cell">${dynamicDisplay}</td>
+                        <td class="number-cell">${formatNumber(row.finalWithdrawalAmount)}</td>
+                        <td class="number-cell">${formatNumber(investableAssetValue)}</td>
+                    </tr>
+                `;
+            }).join('');
+            
+            // Apply column visibility after rendering
+            applyColumnVisibility();
+        }
+
+        function calculateDynamicWithdrawal(baseWithdrawalRate, baseWithdrawalAmount) {
+            const benchmark = state.benchmark / 100;
+            const rateDiff = (baseWithdrawalRate / benchmark - 1) * 100;
+
+            // 提款率低于基准20% → 增加提款金额
+            // 例如：基准4%，当前提款率3.2%，rateDiff = (3.2/4 - 1) * 100 = -20%
+            if (rateDiff <= state.belowBenchmark) {
+                // Below benchmark threshold, increase withdrawal
+                return baseWithdrawalAmount * (state.increaseAmount / 100);
+            } 
+            // 提款率高于基准20% → 减少提款金额
+            // 例如：基准4%，当前提款率4.8%，rateDiff = (4.8/4 - 1) * 100 = 20%
+            else if (rateDiff >= state.aboveBenchmark) {
+                // Above benchmark threshold, decrease withdrawal
+                return baseWithdrawalAmount * (state.decreaseAmount / 100);
+            } 
+            // 在基准范围内，不调整
+            else {
+                return 0;
+            }
+        }
+
+        function formatNumber(num) {
+            if (num === null || num === undefined || isNaN(num)) {
+                return '0.00';
+            }
+            return num.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+        }
+
+        // Export to PDF
+        async function exportToPDF(event) {
+            try {
+                const { jsPDF } = window.jspdf;
+                const table = document.getElementById('financialTable');
+                const tableContainer = document.querySelector('.table-container');
+                
+                // Show loading state
+                const btn = event ? event.target.closest('.export-btn-pdf') : document.querySelector('.export-btn-pdf');
+                const originalText = btn.innerHTML;
+                btn.innerHTML = '⏳ 生成中...';
+                btn.disabled = true;
+
+                // Create a temporary container with the table
+                const tempContainer = document.createElement('div');
+                tempContainer.style.position = 'absolute';
+                tempContainer.style.left = '-9999px';
+                tempContainer.style.width = '1400px';
+                tempContainer.style.background = 'white';
+                tempContainer.style.padding = '20px';
+                document.body.appendChild(tempContainer);
+
+                // Clone the table
+                const clonedTable = table.cloneNode(true);
+                clonedTable.style.width = '100%';
+                clonedTable.style.fontSize = '9px';
+                clonedTable.style.borderCollapse = 'collapse';
+                // Remove hidden columns from cloned table
+                const hiddenCells = clonedTable.querySelectorAll('.hidden');
+                hiddenCells.forEach(cell => cell.remove());
+                tempContainer.appendChild(clonedTable);
+
+                // Use html2canvas to capture the table
+                const canvas = await html2canvas(tempContainer, {
+                    scale: 2,
+                    backgroundColor: '#ffffff',
+                    logging: false
+                });
+
+                // Clean up
+                document.body.removeChild(tempContainer);
+
+                // Create PDF
+                const imgData = canvas.toDataURL('image/png');
+                const pdf = new jsPDF('landscape', 'mm', 'a4');
+                const pdfWidth = pdf.internal.pageSize.getWidth();
+                const pdfHeight = pdf.internal.pageSize.getHeight();
+                const imgWidth = canvas.width;
+                const imgHeight = canvas.height;
+                const ratio = Math.min((pdfWidth - 20) / imgWidth, (pdfHeight - 20) / imgHeight);
+                const imgScaledWidth = imgWidth * ratio;
+                const imgScaledHeight = imgHeight * ratio;
+                const xOffset = (pdfWidth - imgScaledWidth) / 2;
+                const yOffset = 10;
+
+                pdf.addImage(imgData, 'PNG', xOffset, yOffset, imgScaledWidth, imgScaledHeight);
+
+                // Add title and date
+                pdf.setFontSize(16);
+                pdf.setTextColor(255, 107, 107);
+                pdf.text('财务规划预测表', pdfWidth / 2, 5, { align: 'center' });
+                
+                const currentDate = new Date().toLocaleDateString('zh-CN');
+                pdf.setFontSize(10);
+                pdf.setTextColor(100, 100, 100);
+                pdf.text(`生成日期: ${currentDate}`, pdfWidth / 2, pdfHeight - 5, { align: 'center' });
+
+                // Save PDF
+                const fileName = `财务规划预测表_${new Date().getFullYear()}_${String(new Date().getMonth() + 1).padStart(2, '0')}_${String(new Date().getDate()).padStart(2, '0')}.pdf`;
+                pdf.save(fileName);
+
+                // Restore button
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            } catch (error) {
+                console.error('PDF导出失败:', error);
+                alert('PDF导出失败，请重试');
+                const btn = event.target.closest('.export-btn-pdf');
+                if (btn) {
+                    btn.innerHTML = '📄 PDF';
+                    btn.disabled = false;
+                }
+            }
+        }
+
+        // Export to Excel
+        function exportToExcel(event) {
+            try {
+                const table = document.getElementById('financialTable');
+                const wb = XLSX.utils.book_new();
+                
+                // Show loading state
+                const btn = event ? event.target.closest('.export-btn-excel') : document.querySelector('.export-btn-excel');
+                const originalText = btn.innerHTML;
+                btn.innerHTML = '⏳ 生成中...';
+                btn.disabled = true;
+
+                // Get table data
+                const headers = [];
+                const headerCells = table.querySelectorAll('thead th:not(.hidden)');
+                headerCells.forEach(cell => {
+                    headers.push(cell.textContent.trim());
+                });
+
+                const rows = [];
+                rows.push(headers); // Add header row
+
+                // Get data rows
+                const dataRows = table.querySelectorAll('tbody tr');
+                dataRows.forEach(row => {
+                    const rowData = [];
+                    const cells = row.querySelectorAll('td:not(.hidden)');
+                    cells.forEach((cell, index) => {
+                        let cellValue = cell.textContent.trim();
+                        // Remove HTML tags and extract text
+                        const tempDiv = document.createElement('div');
+                        tempDiv.innerHTML = cell.innerHTML;
+                        cellValue = tempDiv.textContent || tempDiv.innerText || '';
+                        
+                        // Try to convert to number if it's a number
+                        const numValue = parseFloat(cellValue.replace(/,/g, ''));
+                        if (!isNaN(numValue) && cellValue !== '-') {
+                            rowData.push(numValue);
+                        } else {
+                            rowData.push(cellValue);
+                        }
+                    });
+                    rows.push(rowData);
+                });
+
+                // Create worksheet
+                const ws = XLSX.utils.aoa_to_sheet(rows);
+
+                // Set column widths
+                const colWidths = headers.map(() => ({ wch: 15 }));
+                ws['!cols'] = colWidths;
+
+                // Add worksheet to workbook
+                XLSX.utils.book_append_sheet(wb, ws, '财务规划预测表');
+
+                // Add metadata sheet
+                const metadata = [
+                    ['参数', '数值'],
+                    ['当前最新资产', state.currentAsset],
+                    ['今年年初资产', state.beginningAsset],
+                    ['年化收益率', state.annualReturn + '%'],
+                    ['通货膨胀率', state.inflationRate + '%'],
+                    ['基准', state.benchmark + '%'],
+                    ['提款率低于基准', state.belowBenchmark + '%'],
+                    ['增加提款金额', state.increaseAmount + '%'],
+                    ['提款率高于基准', state.aboveBenchmark + '%'],
+                    ['减少提款金额', state.decreaseAmount + '%'],
+                    ['生成日期', new Date().toLocaleString('zh-CN')]
+                ];
+                const metadataWs = XLSX.utils.aoa_to_sheet(metadata);
+                XLSX.utils.book_append_sheet(wb, metadataWs, '参数设置');
+
+                // Save file
+                const fileName = `财务规划预测表_${new Date().getFullYear()}_${String(new Date().getMonth() + 1).padStart(2, '0')}_${String(new Date().getDate()).padStart(2, '0')}.xlsx`;
+                XLSX.writeFile(wb, fileName);
+
+                // Restore button
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            } catch (error) {
+                console.error('Excel导出失败:', error);
+                alert('Excel导出失败，请重试');
+                const btn = event.target.closest('.export-btn-excel');
+                if (btn) {
+                    btn.innerHTML = '📊 Excel';
+                    btn.disabled = false;
+                }
+            }
+        }
+
+        function toggleExplanations() {
+            const content = document.getElementById('explanationsContent');
+            const toggle = document.getElementById('explanationsToggle');
+            
+            content.classList.toggle('expanded');
+            toggle.classList.toggle('expanded');
+        }
+        // Initialize: keep explanations collapsed by default
+        document.addEventListener('DOMContentLoaded', function() {
+            // Explanations are collapsed by default (max-height: 0)
+        });
+    </script>
+</body>
+</html>
