@@ -4,7 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>财务规划表格 · Stay In</title>
-    <!-- External Libraries for Export -->
+    <!-- External Libraries -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -307,7 +308,7 @@
             border: 2px solid rgba(255, 107, 107, 0.3);
             display: flex;
             flex-direction: column;
-            overflow: hidden;
+            overflow: visible;
             position: relative;
             min-height: 0;
         }
@@ -338,19 +339,36 @@
             50% { transform: translateY(-10px); }
         }
 
+        .chart-container {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            border: 1px solid #e0e0e0;
+            min-height: 500px;
+        }
+
+        #assetChart {
+            max-height: 600px;
+            position: relative;
+        }
+
         .table-container {
             overflow-x: auto;
             overflow-y: auto;
-            flex: 1;
-            min-height: 0;
-            margin-bottom: 16px;
+            margin-bottom: 0;
             border-radius: 12px;
             border: 1px solid #e0e0e0;
             position: relative;
             width: 100%;
             box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.04);
             background: #fafbfc;
+            min-height: 400px;
+            max-height: calc(100vh - 600px);
+            transition: max-height 0.3s ease-out;
+            z-index: 1;
         }
+
 
         .table-container::-webkit-scrollbar {
             width: 8px;
@@ -518,13 +536,14 @@
             display: flex;
             align-items: center;
             gap: 12px;
-            margin-bottom: 16px;
+            margin-bottom: 12px;
             padding: 12px 16px;
             background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%);
             border-radius: 10px;
             flex-wrap: wrap;
             border: 1px solid #e0e0e0;
             box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+            flex-shrink: 0;
         }
 
         .column-selector-label {
@@ -568,16 +587,122 @@
             user-select: none;
         }
 
+        /* View Tabs */
+        .view-tabs {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 20px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid #e0e0e0;
+            position: relative;
+        }
+
+        .view-tab {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 10px 20px;
+            background: transparent;
+            border: none;
+            border-bottom: 3px solid transparent;
+            color: #666;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            position: relative;
+            font-family: inherit;
+            z-index: 10;
+            pointer-events: auto;
+        }
+
+        .view-tab:hover {
+            color: #ff6b6b;
+            background: rgba(255, 107, 107, 0.05);
+        }
+
+        .view-tab.active {
+            color: #ff6b6b;
+            border-bottom-color: #ff6b6b;
+            background: rgba(255, 107, 107, 0.08);
+        }
+
+        .view-tab span:first-child {
+            font-size: 16px;
+        }
+
+        .view-tabs-spacer {
+            flex: 1;
+        }
+
+        .inflation-indicator {
+            font-size: 13px;
+            color: #666;
+            padding: 6px 12px;
+            background: #f8f9fa;
+            border-radius: 6px;
+            font-weight: 500;
+        }
+
+        .inflation-indicator span {
+            color: #ff6b6b;
+            font-weight: 600;
+        }
+
+        .view-content {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            flex: 0 1 auto;
+            min-height: 0;
+            overflow: visible;
+        }
+
+        .view-panel {
+            display: none;
+        }
+
+        .view-panel.active {
+            display: flex;
+            flex-direction: column;
+            flex: 0 1 auto;
+            min-height: 0;
+            animation: fadeIn 0.3s ease-in;
+        }
+        
+        #tableView.active {
+            gap: 0;
+            flex: 0 1 auto;
+        }
+        
+        #chartView.active {
+            flex: 1;
+            min-height: 0;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
         .table-header {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            margin-bottom: 16px;
+            margin-bottom: 12px;
             padding-bottom: 12px;
             border-bottom: 2px solid #f0f0f0;
             position: relative;
             flex-wrap: wrap;
             gap: 12px;
+            flex-shrink: 0;
         }
 
         .table-header-left {
@@ -664,9 +789,14 @@
 
         /* Explanations Section */
         .explanations {
-            margin-top: auto;
-            padding-top: 16px;
+            margin-top: 20px;
+            padding-top: 0;
             flex-shrink: 0;
+            display: block !important;
+            visibility: visible !important;
+            opacity: 1 !important;
+            position: relative;
+            z-index: 5;
         }
 
         .explanations-header {
@@ -711,14 +841,18 @@
             transition: max-height 0.3s ease-out;
             background: #f8f9fa;
             border-radius: 0 0 8px 8px;
+            padding: 0 20px;
         }
 
         .explanations-content.expanded {
-            max-height: calc(100vh - 500px);
+            max-height: calc(100vh - 650px);
             padding: 20px;
             border-top: 2px solid #e0e0e0;
             overflow-y: auto;
             overflow-x: hidden;
+            background: #f8f9fa;
+            position: relative;
+            z-index: 10;
         }
 
         .explanations-content.expanded::-webkit-scrollbar {
@@ -741,9 +875,21 @@
 
         .explanation-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            grid-template-columns: repeat(3, 1fr);
             gap: 16px;
             margin-bottom: 24px;
+        }
+
+        @media (max-width: 1200px) {
+            .explanation-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .explanation-grid {
+                grid-template-columns: 1fr;
+            }
         }
 
         .explanation-block {
@@ -1000,21 +1146,38 @@
 
         <!-- Main Content -->
         <div class="main-content">
-            <div class="table-header">
-                <div class="table-header-left">
-                    <h2 class="table-title">财务规划预测表</h2>
-                    <span class="table-info" id="tableInfo">滚动查看完整数据</span>
-                </div>
-                <div class="export-buttons">
-                    <button class="export-btn export-btn-pdf" onclick="exportToPDF()" title="导出为PDF">
-                        📄 PDF
-                    </button>
-                    <button class="export-btn export-btn-excel" onclick="exportToExcel()" title="导出为Excel">
-                        📊 Excel
-                    </button>
+            <div class="view-tabs">
+                <button class="view-tab active" id="tableTab" onclick="switchView('table')">
+                    <span>📋</span>
+                    <span>财务规划预测表</span>
+                </button>
+                <button class="view-tab" id="chartTab" onclick="switchView('chart')">
+                    <span>📈</span>
+                    <span>趋势视图</span>
+                </button>
+                <div class="view-tabs-spacer"></div>
+                <div class="inflation-indicator">
+                    <span>通胀率: <span id="inflationDisplay">4.0</span>%</span>
                 </div>
             </div>
-            <div class="column-selector">
+            <div class="view-content">
+                <!-- Table View -->
+                <div class="view-panel active" id="tableView">
+                    <div class="table-header">
+                        <div class="table-header-left">
+                            <h2 class="table-title">详情</h2>
+                            <span class="table-info" id="tableInfo">滚动查看完整数据</span>
+                        </div>
+                        <div class="export-buttons">
+                            <button class="export-btn export-btn-pdf" onclick="exportToPDF()" title="导出为PDF">
+                                📄 PDF
+                            </button>
+                            <button class="export-btn export-btn-excel" onclick="exportToExcel()" title="导出为Excel">
+                                📊 Excel
+                            </button>
+                        </div>
+                    </div>
+                    <div class="column-selector">
                 <span class="column-selector-label">显示列：</span>
                 <div class="column-checkbox-group">
                     <div class="column-checkbox">
@@ -1055,7 +1218,7 @@
                     </div>
                 </div>
             </div>
-            <div class="table-container">
+                    <div class="table-container">
                 <table class="financial-table" id="financialTable">
                     <thead>
                         <tr>
@@ -1074,6 +1237,15 @@
                         <!-- Table rows will be generated by JavaScript -->
                     </tbody>
                 </table>
+                    </div>
+                </div>
+
+                <!-- Chart View -->
+                <div class="view-panel" id="chartView">
+                    <div class="chart-container">
+                        <canvas id="assetChart"></canvas>
+                    </div>
+                </div>
             </div>
 
             <!-- Explanations Section -->
@@ -1302,6 +1474,9 @@
             state.aboveBenchmark = parseFloat(document.getElementById('aboveBenchmark').value) || 0;
             state.decreaseAmount = parseFloat(document.getElementById('decreaseAmount').value) || 0;
 
+            // Update inflation display
+            updateInflationDisplay();
+
             // Generate table
             generateTable();
         }
@@ -1442,6 +1617,333 @@
             
             // Apply column visibility after rendering
             applyColumnVisibility();
+            
+            // Update chart
+            updateChart(data);
+        }
+
+        // Chart instance
+        let assetChart = null;
+
+        function updateChart(data) {
+            const ctx = document.getElementById('assetChart');
+            if (!ctx) return;
+
+            // Prepare chart data
+            const years = data.map(row => row.year);
+            const beginningAssets = data.map(row => row.beginningAsset);
+            const investableAssets = data.map(row => row.investableAsset);
+            const withdrawals = data.map(row => row.finalWithdrawalAmount);
+            
+            // Calculate data ranges for better Y-axis scaling
+            const investableMin = Math.min(...investableAssets);
+            const investableMax = Math.max(...investableAssets);
+            const investableRange = investableMax - investableMin;
+            const investablePadding = investableRange * 0.15; // 15% padding
+            
+            const withdrawalMin = Math.min(...withdrawals);
+            const withdrawalMax = Math.max(...withdrawals);
+            const withdrawalRange = withdrawalMax - withdrawalMin;
+            const withdrawalPadding = withdrawalRange * 0.15; // 15% padding
+
+            // Destroy existing chart if it exists
+            if (assetChart) {
+                assetChart.destroy();
+            }
+
+            // Get canvas context for gradients
+            const chartCtx = ctx.getContext('2d');
+            
+            // Get canvas dimensions for gradient
+            const canvas = ctx;
+            const chartHeight = canvas.height || 600;
+            
+            // Create gradient for withdrawals (green area)
+            const withdrawalGradient = chartCtx.createLinearGradient(0, 0, 0, chartHeight);
+            withdrawalGradient.addColorStop(0, 'rgba(76, 175, 80, 0.35)');
+            withdrawalGradient.addColorStop(0.2, 'rgba(76, 175, 80, 0.25)');
+            withdrawalGradient.addColorStop(0.5, 'rgba(76, 175, 80, 0.15)');
+            withdrawalGradient.addColorStop(0.8, 'rgba(76, 175, 80, 0.08)');
+            withdrawalGradient.addColorStop(1, 'rgba(76, 175, 80, 0.02)');
+
+            // Create gradient for investable assets (purple area)
+            const investableGradient = chartCtx.createLinearGradient(0, 0, 0, chartHeight);
+            investableGradient.addColorStop(0, 'rgba(156, 39, 176, 0.35)');
+            investableGradient.addColorStop(0.2, 'rgba(156, 39, 176, 0.25)');
+            investableGradient.addColorStop(0.5, 'rgba(156, 39, 176, 0.15)');
+            investableGradient.addColorStop(0.8, 'rgba(156, 39, 176, 0.08)');
+            investableGradient.addColorStop(1, 'rgba(156, 39, 176, 0.02)');
+
+            // Create new chart
+            assetChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: years,
+                    datasets: [
+                        {
+                            label: '生活提款',
+                            data: withdrawals,
+                            borderColor: '#4caf50',
+                            backgroundColor: withdrawalGradient,
+                            borderWidth: 3,
+                            fill: true,
+                            tension: 0.4,
+                            pointRadius: 0,
+                            pointHoverRadius: 6,
+                            pointHoverBackgroundColor: '#4caf50',
+                            pointHoverBorderColor: '#ffffff',
+                            pointHoverBorderWidth: 2,
+                            yAxisID: 'y1',
+                            order: 1
+                        },
+                        {
+                            label: '提款后可投资资产',
+                            data: investableAssets,
+                            borderColor: '#9c27b0',
+                            backgroundColor: investableGradient,
+                            borderWidth: 3,
+                            fill: true,
+                            tension: 0.4,
+                            pointRadius: 0,
+                            pointHoverRadius: 6,
+                            pointHoverBackgroundColor: '#9c27b0',
+                            pointHoverBorderColor: '#ffffff',
+                            pointHoverBorderWidth: 2,
+                            yAxisID: 'y',
+                            order: 2
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    layout: {
+                        padding: {
+                            top: 10,
+                            right: 20,
+                            bottom: 10,
+                            left: 10
+                        }
+                    },
+                    interaction: {
+                        intersect: false,
+                        mode: 'index'
+                    },
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'top',
+                            align: 'end',
+                            labels: {
+                                usePointStyle: true,
+                                pointStyle: 'circle',
+                                padding: 20,
+                                font: {
+                                    size: 13,
+                                    weight: '600',
+                                    family: '-apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif'
+                                },
+                                color: '#2c3e50',
+                                boxWidth: 14,
+                                boxHeight: 14
+                            }
+                        },
+                        tooltip: {
+                            enabled: true,
+                            mode: 'index',
+                            intersect: false,
+                            backgroundColor: 'rgba(0, 0, 0, 0.85)',
+                            padding: 16,
+                            titleFont: {
+                                size: 14,
+                                weight: 'bold',
+                                family: '-apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif'
+                            },
+                            bodyFont: {
+                                size: 13,
+                                weight: '500',
+                                family: '-apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif'
+                            },
+                            borderColor: 'rgba(255, 255, 255, 0.1)',
+                            borderWidth: 1,
+                            cornerRadius: 8,
+                            displayColors: true,
+                            callbacks: {
+                                title: function(context) {
+                                    return '年份: ' + context[0].label;
+                                },
+                                label: function(context) {
+                                    let label = context.dataset.label || '';
+                                    if (label) {
+                                        label += ': ';
+                                    }
+                                    const value = context.parsed.y;
+                                    if (value >= 10000) {
+                                        label += (value / 10000).toFixed(2) + 'w';
+                                    } else {
+                                        label += formatNumber(value);
+                                    }
+                                    return label;
+                                },
+                                labelColor: function(context) {
+                                    return {
+                                        borderColor: context.dataset.borderColor,
+                                        backgroundColor: context.dataset.borderColor
+                                    };
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            display: true,
+                            title: {
+                                display: true,
+                                text: '年份',
+                                color: '#666',
+                                font: {
+                                    size: 13,
+                                    weight: '600',
+                                    family: '-apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif'
+                                },
+                                padding: { top: 10, bottom: 0 }
+                            },
+                            grid: {
+                                color: 'rgba(0, 0, 0, 0.06)',
+                                lineWidth: 1,
+                                drawBorder: false,
+                                drawOnChartArea: true
+                            },
+                            ticks: {
+                                maxRotation: 45,
+                                minRotation: 0,
+                                color: '#666',
+                                font: {
+                                    size: 11,
+                                    family: '-apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif'
+                                },
+                                padding: 8
+                            },
+                            border: {
+                                display: false
+                            }
+                        },
+                        y: {
+                            type: 'linear',
+                            display: true,
+                            position: 'left',
+                            beginAtZero: false,
+                            grace: '5%',
+                            title: {
+                                display: true,
+                                text: '资产金额',
+                                color: '#9c27b0',
+                                font: {
+                                    size: 13,
+                                    weight: '600',
+                                    family: '-apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif'
+                                },
+                                padding: { top: 0, bottom: 10, left: 0, right: 0 }
+                            },
+                            grid: {
+                                color: 'rgba(156, 39, 176, 0.1)',
+                                lineWidth: 1,
+                                drawBorder: false,
+                                drawOnChartArea: true
+                            },
+                            ticks: {
+                                color: '#9c27b0',
+                                font: {
+                                    size: 11,
+                                    weight: '500',
+                                    family: '-apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif'
+                                },
+                                padding: 8,
+                                callback: function(value) {
+                                    if (value >= 10000) {
+                                        return (value / 10000).toFixed(1) + 'W';
+                                    } else if (value >= 1000) {
+                                        return (value / 1000).toFixed(0) + 'K';
+                                    }
+                                    return value;
+                                }
+                            },
+                            border: {
+                                display: true,
+                                color: '#9c27b0',
+                                width: 2
+                            },
+                            min: 0,
+                            max: investableMax + investablePadding,
+                            suggestedMin: 0,
+                            suggestedMax: investableMax + investablePadding
+                        },
+                        y1: {
+                            type: 'linear',
+                            display: true,
+                            position: 'right',
+                            beginAtZero: false,
+                            grace: '5%',
+                            title: {
+                                display: true,
+                                text: '提款金额',
+                                color: '#4caf50',
+                                font: {
+                                    size: 13,
+                                    weight: '600',
+                                    family: '-apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif'
+                                },
+                                padding: { top: 0, bottom: 10, left: 0, right: 0 }
+                            },
+                            grid: {
+                                drawOnChartArea: false,
+                                drawBorder: false
+                            },
+                            ticks: {
+                                color: '#4caf50',
+                                font: {
+                                    size: 11,
+                                    weight: '500',
+                                    family: '-apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif'
+                                },
+                                padding: 8,
+                                stepSize: null,
+                                callback: function(value) {
+                                    if (value >= 10000) {
+                                        return (value / 10000).toFixed(1) + '万';
+                                    } else if (value >= 1000) {
+                                        return (value / 1000).toFixed(1) + 'K';
+                                    }
+                                    return value.toFixed(0);
+                                }
+                            },
+                            border: {
+                                display: true,
+                                color: '#4caf50',
+                                width: 2
+                            },
+                            min: 0,
+                            max: withdrawalMax + withdrawalPadding,
+                            suggestedMin: Math.max(0, withdrawalMin - withdrawalPadding),
+                            suggestedMax: withdrawalMax + withdrawalPadding
+                        }
+                    },
+                    elements: {
+                        line: {
+                            borderJoinStyle: 'round',
+                            borderCapStyle: 'round'
+                        },
+                        point: {
+                            hoverRadius: 6,
+                            hoverBorderWidth: 2
+                        }
+                    },
+                    animation: {
+                        duration: 1000,
+                        easing: 'easeInOutQuart'
+                    }
+                }
+            });
         }
 
         function calculateDynamicWithdrawal(baseWithdrawalRate, baseWithdrawalAmount) {
@@ -1651,13 +2153,72 @@
         function toggleExplanations() {
             const content = document.getElementById('explanationsContent');
             const toggle = document.getElementById('explanationsToggle');
+            const tableContainer = document.querySelector('.table-container');
+            
+            const isExpanding = !content.classList.contains('expanded');
             
             content.classList.toggle('expanded');
             toggle.classList.toggle('expanded');
+            
+            // Adjust table height when explanations expand/collapse
+            if (tableContainer) {
+                if (isExpanding) {
+                    // Reduce table height to make room for explanations
+                    // Calculate based on viewport height minus header, tabs, table header, column selector, and explanations header
+                    tableContainer.style.maxHeight = 'calc(100vh - 900px)';
+                } else {
+                    // Restore table height when explanations collapse
+                    tableContainer.style.maxHeight = 'calc(100vh - 600px)';
+                }
+            }
         }
+
+        // Switch view between table and chart
+        function switchView(view) {
+            const tableTab = document.getElementById('tableTab');
+            const chartTab = document.getElementById('chartTab');
+            const tableView = document.getElementById('tableView');
+            const chartView = document.getElementById('chartView');
+
+            if (!tableTab || !chartTab || !tableView || !chartView) {
+                return;
+            }
+
+            if (view === 'table') {
+                tableTab.classList.add('active');
+                chartTab.classList.remove('active');
+                tableView.classList.add('active');
+                chartView.classList.remove('active');
+            } else if (view === 'chart') {
+                tableTab.classList.remove('active');
+                chartTab.classList.add('active');
+                tableView.classList.remove('active');
+                chartView.classList.add('active');
+                
+                // Resize chart when switching to chart view
+                if (assetChart) {
+                    setTimeout(() => {
+                        assetChart.resize();
+                    }, 100);
+                }
+            }
+        }
+
+        // Make switchView globally available
+        window.switchView = switchView;
+
+        // Update inflation display
+        function updateInflationDisplay() {
+            const inflationDisplay = document.getElementById('inflationDisplay');
+            if (inflationDisplay) {
+                inflationDisplay.textContent = state.inflationRate.toFixed(1);
+            }
+        }
+
         // Initialize: keep explanations collapsed by default
         document.addEventListener('DOMContentLoaded', function() {
             // Explanations are collapsed by default (max-height: 0)
+            updateInflationDisplay();
         });
     </script>
 </body>
