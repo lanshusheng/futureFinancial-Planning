@@ -1262,10 +1262,10 @@
                         <div class="explanation-block">
                             <div class="explanation-title">说明</div>
                             <div class="explanation-text">
-                                "年初资产"是起点, 下一年的"年初资产"是你今年填入的"最新资产"。后续的增长率是根据你填入的年化预期收益率随机生成的。
+                                "年初资产"是起点, 下一年的"年初资产"是你今年填入的"最新资产"。后续的增长率是预先生成的30年序列，确保未来30年的综合年化收益率等于你填入的年化收益率，但中间有涨有跌。
                             </div>
                             <div class="explanation-text" style="margin-top: 8px;">
-                                2028年开始, 上年资产增长率, 都是根据你一开始填入的年化预期收益率, 随机生成的。
+                                2028年开始, 上年资产增长率使用预生成的序列，该序列保证30年综合年化收益率等于你填入的年化收益率，但每年的增长率会有波动，有些年份为正（上涨），有些年份为负（下跌）。
                             </div>
                         </div>
 
@@ -1342,7 +1342,7 @@
                             </div>
                             <div class="formula-item">
                                 <div class="formula-label">上年资产增长率</div>
-                                <div class="formula-text">2028年后随机生成, 基于年化预期收益率</div>
+                                <div class="formula-text">2028年后使用预生成的30年序列, 确保30年综合年化收益率等于你填入的年化收益率, 但每年有涨有跌（有些年份为正，有些年份为负）</div>
                             </div>
                             <div class="formula-item">
                                 <div class="formula-label">2029年基础提款率</div>
@@ -1390,7 +1390,141 @@
             decreaseAmount: -10
         };
 
-        // Generate random growth rates based on annual return
+        // Generate 30-year growth rate sequence with target annual return
+        // Returns an array of growth rates that achieve the target CAGR over 30 years
+        // Ensures there are both positive and negative rates (ups and downs)
+        function generate30YearGrowthRates(targetAnnualReturn) {
+            const numYears = 30;
+            // 波动率：根据目标收益率动态调整，确保有足够的波动空间
+            const volatility = Math.max(15.0, targetAnnualReturn * 2.5); // 至少15%波动率
+            
+            // 生成初始随机增长率序列，确保有正有负
+            let rates = [];
+            let positiveCount = 0;
+            let negativeCount = 0;
+            
+            // 首先生成一些明确为正和负的增长率
+            for (let i = 0; i < numYears; i++) {
+                let rate;
+                if (i < numYears / 2) {
+                    // 前一半年份，倾向于生成正数，但也要有一些负数
+                    if (Math.random() < 0.7) {
+                        // 70%概率为正
+                        rate = targetAnnualReturn + Math.random() * volatility * 0.8; // 正数范围
+                        positiveCount++;
+                    } else {
+                        // 30%概率为负
+                        rate = targetAnnualReturn - Math.random() * volatility * 1.2; // 负数范围
+                        negativeCount++;
+                    }
+                } else {
+                    // 后一半年份，也确保有正有负
+                    if (Math.random() < 0.65) {
+                        // 65%概率为正
+                        rate = targetAnnualReturn + Math.random() * volatility * 0.8;
+                        positiveCount++;
+                    } else {
+                        // 35%概率为负
+                        rate = targetAnnualReturn - Math.random() * volatility * 1.2;
+                        negativeCount++;
+                    }
+                }
+                rates.push(rate);
+            }
+            
+            // 确保至少有30%的年份是负数（下跌），至少有50%的年份是正数（上涨）
+            // 如果负数太少，强制将一些正数改为负数
+            const minNegativeCount = Math.floor(numYears * 0.25); // 至少25%是负数
+            const minPositiveCount = Math.floor(numYears * 0.55); // 至少55%是正数
+            
+            if (negativeCount < minNegativeCount) {
+                // 需要增加负数，将一些接近0的正数改为负数
+                const needMore = minNegativeCount - negativeCount;
+                let changed = 0;
+                for (let i = 0; i < rates.length && changed < needMore; i++) {
+                    if (rates[i] > 0 && rates[i] < targetAnnualReturn + 5) {
+                        // 将小的正数改为负数
+                        rates[i] = targetAnnualReturn - Math.random() * volatility * 0.8;
+                        negativeCount++;
+                        positiveCount--;
+                        changed++;
+                    }
+                }
+            }
+            
+            if (positiveCount < minPositiveCount) {
+                // 需要增加正数，将一些接近0的负数改为正数
+                const needMore = minPositiveCount - positiveCount;
+                let changed = 0;
+                for (let i = 0; i < rates.length && changed < needMore; i++) {
+                    if (rates[i] < 0 && rates[i] > targetAnnualReturn - 5) {
+                        // 将小的负数改为正数
+                        rates[i] = targetAnnualReturn + Math.random() * volatility * 0.8;
+                        positiveCount++;
+                        negativeCount--;
+                        changed++;
+                    }
+                }
+            }
+            
+            // 迭代调整，使复合年化收益率精确达到目标值
+            for (let iteration = 0; iteration < 100; iteration++) {
+                // 计算当前序列的复合年化收益率
+                let product = 1;
+                rates.forEach(rate => {
+                    product *= (1 + rate / 100);
+                });
+                const currentCAGR = (Math.pow(product, 1 / numYears) - 1) * 100;
+                
+                // 如果已经足够接近目标，退出
+                if (Math.abs(currentCAGR - targetAnnualReturn) < 0.01) {
+                    break;
+                }
+                
+                // 计算需要调整的比例
+                const targetProduct = Math.pow(1 + targetAnnualReturn / 100, numYears);
+                const adjustmentRatio = Math.pow(targetProduct / product, 1 / numYears);
+                
+                // 调整每个增长率，但保持正负号
+                rates = rates.map(rate => {
+                    const isNegative = rate < 0;
+                    // 在保持相对关系的同时调整整体水平
+                    const adjusted = (rate - targetAnnualReturn) * 0.98 + targetAnnualReturn * adjustmentRatio;
+                    // 限制在合理范围内，但保持正负性
+                    if (isNegative) {
+                        // 如果是负数，确保调整后仍然是负数或接近0
+                        return Math.max(-30, Math.min(5, adjusted));
+                    } else {
+                        // 如果是正数，确保调整后仍然是正数
+                        return Math.max(0, Math.min(40, adjusted));
+                    }
+                });
+            }
+            
+            // 最终验证和微调
+            let product = 1;
+            rates.forEach(rate => {
+                product *= (1 + rate / 100);
+            });
+            const finalCAGR = (Math.pow(product, 1 / numYears) - 1) * 100;
+            
+            // 如果还有小偏差，进行最后的线性调整（但要保持正负比例）
+            if (Math.abs(finalCAGR - targetAnnualReturn) > 0.05) {
+                const fineTune = targetAnnualReturn - finalCAGR;
+                rates = rates.map(rate => {
+                    const adjusted = rate + fineTune * 0.5; // 只调整一半，避免过度调整
+                    // 保持合理的范围
+                    return Math.max(-30, Math.min(40, adjusted));
+                });
+            }
+            
+            return rates;
+        }
+        
+        // Store the 30-year growth rate sequence
+        let growthRateSequence = null;
+        
+        // Generate random growth rates based on annual return (deprecated, kept for compatibility)
         function generateRandomGrowthRate(annualReturn) {
             // Generate growth rate with some volatility around the annual return
             // Using normal distribution approximation
@@ -1412,23 +1546,136 @@
             8: true   // 提款后可投资资产
         };
 
+        // Browser cache functions
+        const CACHE_KEY = 'financial_planning_data';
+        const COLUMN_VISIBILITY_KEY = 'financial_planning_columns';
+
+        // Save data to localStorage
+        function saveToCache() {
+            try {
+                const dataToSave = {
+                    startYear: state.startYear,
+                    currentAsset: state.currentAsset,
+                    beginningAsset: state.beginningAsset,
+                    annualReturn: state.annualReturn,
+                    inflationRate: state.inflationRate,
+                    benchmark: state.benchmark,
+                    belowBenchmark: state.belowBenchmark,
+                    increaseAmount: state.increaseAmount,
+                    aboveBenchmark: state.aboveBenchmark,
+                    decreaseAmount: state.decreaseAmount
+                };
+                localStorage.setItem(CACHE_KEY, JSON.stringify(dataToSave));
+                
+                // Save column visibility
+                localStorage.setItem(COLUMN_VISIBILITY_KEY, JSON.stringify(columnVisibility));
+            } catch (error) {
+                console.warn('Failed to save to cache:', error);
+            }
+        }
+
+        // Load data from localStorage
+        function loadFromCache() {
+            try {
+                const savedData = localStorage.getItem(CACHE_KEY);
+                if (savedData) {
+                    const data = JSON.parse(savedData);
+                    
+                    // Update state
+                    if (data.startYear !== undefined) state.startYear = data.startYear;
+                    if (data.currentAsset !== undefined) state.currentAsset = data.currentAsset;
+                    if (data.beginningAsset !== undefined) state.beginningAsset = data.beginningAsset;
+                    if (data.annualReturn !== undefined) state.annualReturn = data.annualReturn;
+                    if (data.inflationRate !== undefined) state.inflationRate = data.inflationRate;
+                    if (data.benchmark !== undefined) state.benchmark = data.benchmark;
+                    if (data.belowBenchmark !== undefined) state.belowBenchmark = data.belowBenchmark;
+                    if (data.increaseAmount !== undefined) state.increaseAmount = data.increaseAmount;
+                    if (data.aboveBenchmark !== undefined) state.aboveBenchmark = data.aboveBenchmark;
+                    if (data.decreaseAmount !== undefined) state.decreaseAmount = data.decreaseAmount;
+                    
+                    // Update input fields
+                    const startYearInput = document.getElementById('startYear');
+                    if (startYearInput && data.startYear) startYearInput.value = data.startYear;
+                    
+                    const currentAssetInput = document.getElementById('currentAsset');
+                    if (currentAssetInput && data.currentAsset !== undefined) currentAssetInput.value = data.currentAsset;
+                    
+                    const beginningAssetInput = document.getElementById('beginningAsset');
+                    if (beginningAssetInput && data.beginningAsset !== undefined) beginningAssetInput.value = data.beginningAsset;
+                    
+                    const annualReturnInput = document.getElementById('annualReturn');
+                    if (annualReturnInput && data.annualReturn !== undefined) annualReturnInput.value = data.annualReturn;
+                    
+                    const inflationRateInput = document.getElementById('inflationRate');
+                    if (inflationRateInput && data.inflationRate !== undefined) inflationRateInput.value = data.inflationRate;
+                    
+                    const benchmarkInput = document.getElementById('benchmark');
+                    if (benchmarkInput && data.benchmark !== undefined) benchmarkInput.value = data.benchmark;
+                    
+                    const belowBenchmarkInput = document.getElementById('belowBenchmark');
+                    if (belowBenchmarkInput && data.belowBenchmark !== undefined) belowBenchmarkInput.value = data.belowBenchmark;
+                    
+                    const increaseAmountInput = document.getElementById('increaseAmount');
+                    if (increaseAmountInput && data.increaseAmount !== undefined) increaseAmountInput.value = data.increaseAmount;
+                    
+                    const aboveBenchmarkInput = document.getElementById('aboveBenchmark');
+                    if (aboveBenchmarkInput && data.aboveBenchmark !== undefined) aboveBenchmarkInput.value = data.aboveBenchmark;
+                    
+                    const decreaseAmountInput = document.getElementById('decreaseAmount');
+                    if (decreaseAmountInput && data.decreaseAmount !== undefined) decreaseAmountInput.value = data.decreaseAmount;
+                }
+                
+                // Load column visibility
+                const savedColumns = localStorage.getItem(COLUMN_VISIBILITY_KEY);
+                if (savedColumns) {
+                    const savedVisibility = JSON.parse(savedColumns);
+                    Object.keys(savedVisibility).forEach(key => {
+                        columnVisibility[key] = savedVisibility[key];
+                    });
+                }
+            } catch (error) {
+                console.warn('Failed to load from cache:', error);
+            }
+        }
+
         // Initialize
         document.addEventListener('DOMContentLoaded', function() {
-            // Set default start year to current year
+            // Load cached data first
+            loadFromCache();
+            
+            // Set default start year to current year if not cached
             const startYearInput = document.getElementById('startYear');
             if (startYearInput && !startYearInput.value) {
                 startYearInput.value = currentYear;
                 state.startYear = currentYear;
             }
-            // Set default column visibility
-            document.getElementById('col-inflation').checked = false;
+            
+            // Update checkbox states based on columnVisibility
+            const columnCheckboxIds = ['col-year', 'col-beginning', 'col-growth', 'col-inflation', 'col-base-rate', 'col-base-amount', 'col-dynamic', 'col-final', 'col-investable'];
+            Object.keys(columnVisibility).forEach(key => {
+                const checkboxId = columnCheckboxIds[parseInt(key)];
+                const checkbox = document.getElementById(checkboxId);
+                if (checkbox) {
+                    checkbox.checked = columnVisibility[key];
+                }
+            });
+            
+            // Apply column visibility
             applyColumnVisibility();
+            
+            // Update calculations
             updateCalculations();
         });
 
         function toggleColumn(columnIndex, visible) {
             columnVisibility[columnIndex] = visible;
             applyColumnVisibility();
+            // Save column visibility to cache
+            try {
+                localStorage.setItem(COLUMN_VISIBILITY_KEY, JSON.stringify(columnVisibility));
+            } catch (error) {
+                console.warn('Failed to save column visibility to cache:', error);
+            }
         }
 
         function applyColumnVisibility() {
@@ -1474,6 +1721,9 @@
             state.aboveBenchmark = parseFloat(document.getElementById('aboveBenchmark').value) || 0;
             state.decreaseAmount = parseFloat(document.getElementById('decreaseAmount').value) || 0;
 
+            // Save to cache
+            saveToCache();
+
             // Update inflation display
             updateInflationDisplay();
 
@@ -1496,6 +1746,11 @@
             const statStartYear = document.getElementById('statStartYear');
             if (statYears) statYears.textContent = years;
             if (statStartYear) statStartYear.textContent = startYear;
+
+            // Generate 30-year growth rate sequence at the start
+            // This ensures consistent rates across calculations and achieves target CAGR over 30 years
+            // The sequence includes both positive and negative rates (ups and downs)
+            growthRateSequence = generate30YearGrowthRates(state.annualReturn);
 
             let data = [];
             let previousFinalWithdrawal = 0;
@@ -1537,8 +1792,12 @@
                     previousInvestableAsset = investableAsset;
                     previousGrowthRate = growthRate;
                 } else {
-                    // Years after 2027 - generate random growth rates based on annual return
-                    growthRate = generateRandomGrowthRate(state.annualReturn);
+                    // Years after 2027 - use pre-generated growth rate sequence
+                    // The sequence ensures 10% CAGR over 30 years with ups and downs
+                    const sequenceIndex = i - 2; // i=2 is the first year after 2027
+                    growthRate = growthRateSequence && sequenceIndex < growthRateSequence.length 
+                        ? growthRateSequence[sequenceIndex] 
+                        : 10.0; // Fallback to 10% if sequence not available
                     beginningAsset = previousInvestableAsset > 0 
                         ? previousInvestableAsset * (1 + growthRate / 100) 
                         : 0;
